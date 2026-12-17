@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f7f4">
+    <title>Home Energy Tracker</title>
+    <link rel="stylesheet" href="./styles.css">
+    <script defer src="./seed-data.js"></script>
+    <script defer src="./app.js"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Home Energy Tracker dashboard" data-view-link="dashboard">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32"><path d="M17.9 2.8 7.1 17h7.2l-.9 12.2L25 14.5h-7.4l.3-11.7Z"/></svg>
+          </span>
+          <span><strong>Home energy</strong><small>PERSONAL TRACKER</small></span>
+        </a>
+        <nav class="main-nav" aria-label="Main navigation">
+          <button type="button" class="nav-link active" data-view="dashboard" aria-current="page">Overview</button>
+          <button type="button" class="nav-link" data-view="records">Records</button>
+          <button type="button" class="nav-link" data-view="prices">Energy prices</button>
+        </nav>
+        <div class="top-actions">
+          <span id="storage-status" class="save-status"><span class="status-dot"></span>Saved on this device</span>
+          <button id="export-button" class="button button-quiet" type="button" title="Download a backup of your data">Export backup</button>
+          <button id="import-button" class="button button-quiet" type="button" title="Restore data from a backup">Import</button>
+          <input id="import-file" type="file" accept="application/json,.json" hidden>
+        </div>
+      </header>
+
+      <main>
+        <section id="view-dashboard" class="view">
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">YOUR HOUSEHOLD, AT A GLANCE</p>
+              <h1>Consumption overview</h1>
+              <p class="subheading">Track monthly energy use across your homes and spot changes over time.</p>
+            </div>
+            <button type="button" class="button button-primary" data-open-records>＋ Add reading</button>
+          </div>
+
+          <div class="filter-row">
+            <label class="filter-label" for="dashboard-location">Location</label>
+            <select id="dashboard-location" class="select-control">
+              <option value="all">All locations</option>
+              <option value="BLO">Blo</option>
+              <option value="MANSO">Manso</option>
+              <option value="TRAV">Trav</option>
+            </select>
+            <label class="filter-label" for="dashboard-energy">Energy</label>
+            <select id="dashboard-energy" class="select-control">
+              <option value="all">Electricity + gas</option>
+              <option value="electricity">Electricity</option>
+              <option value="gas">Gas</option>
+            </select>
+            <span id="record-count" class="filter-note"></span>
+          </div>
+
+          <div class="metric-grid">
+            <article class="metric-card">
+              <div class="metric-heading"><span>Latest consumption</span><span class="metric-icon icon-green">↗</span></div>
+              <strong id="metric-latest" class="metric-value">—</strong>
+              <span id="metric-latest-caption" class="metric-caption">—</span>
+            </article>
+            <article class="metric-card">
+              <div class="metric-heading"><span>Monthly average</span><span class="metric-icon icon-blue">◷</span></div>
+              <strong id="metric-average" class="metric-value">—</strong>
+              <span class="metric-caption">Across months with records · last 12 months</span>
+            </article>
+            <article class="metric-card">
+              <div class="metric-heading"><span>Change from previous</span><span class="metric-icon icon-orange">⌁</span></div>
+              <strong id="metric-change" class="metric-value">—</strong>
+              <span id="metric-change-caption" class="metric-caption">—</span>
+            </article>
+            <article class="metric-card">
+              <div class="metric-heading"><span>Estimated latest cost</span><span class="metric-icon icon-purple">€</span></div>
+              <strong id="metric-cost" class="metric-value">—</strong>
+              <span class="metric-caption">Approximate · uses tariff VAT; excludes other taxes and bill items</span>
+            </article>
+          </div>
+
+          <div class="content-grid">
+            <section class="panel chart-panel">
+              <div class="panel-heading">
+                <div><h2>Consumption trend</h2><p id="chart-caption">12 months of data, plus the same month last year for comparison</p></div>
+                <div class="chart-tools">
+                  <label class="sr-only" for="trend-range">Trend time range</label>
+                  <select id="trend-range" class="select-control" aria-label="Trend time range">
+                    <option value="1">1 year</option>
+                    <option value="2">2 years</option>
+                    <option value="3">3 years</option>
+                    <option value="all">All history</option>
+                  </select>
+                  <span class="unit-pill">kWh</span>
+                </div>
+              </div>
+              <div id="chart-container" class="chart-container"></div>
+            </section>
+            <section class="panel breakdown-panel">
+              <div class="panel-heading">
+                <div><h2>Latest month</h2><p id="breakdown-caption">Consumption by location</p></div>
+              </div>
+              <div id="location-breakdown" class="breakdown-list"></div>
+            </section>
+          </div>
+
+          <section class="panel recent-panel">
+            <div class="panel-heading">
+              <div><h2>Recent records</h2><p>Your latest consumption entries</p></div>
+              <button type="button" class="text-button" data-open-records>View all records <span aria-hidden="true">→</span></button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Date</th><th>Location</th><th>Energy</th><th>Consumption</th><th>Estimated cost</th></tr></thead>
+                <tbody id="recent-records"></tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+
+        <section id="view-records" class="view" hidden>
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">METER READINGS & MONTHLY USE</p>
+              <h1>Consumption records</h1>
+              <p class="subheading">Add or correct energy use for a specific reading date.</p>
+            </div>
+          </div>
+          <div class="records-layout">
+            <section class="panel form-panel">
+              <div class="panel-heading"><div><h2 id="record-form-title">Add a record</h2><p id="record-form-description">Enter electricity counter readings or gas meter readings.</p></div></div>
+              <form id="record-form">
+                <input id="record-id" type="hidden">
+                <label class="field-label" for="record-location">Location</label>
+                <select id="record-location" class="field-control" required>
+                  <option value="BLO">Blo</option><option value="MANSO">Manso</option><option value="TRAV">Trav</option>
+                </select>
+                <label class="field-label" for="record-energy">Energy type</label>
+                <select id="record-energy" class="field-control" required>
+                  <option value="electricity">Electricity</option><option value="gas">Gas</option>
+                </select>
+                <label class="field-label" for="record-date">Reading date</label>
+                <input id="record-date" class="field-control" type="date" required>
+                <div id="electricity-fields" class="phase-fields">
+                  <p class="field-label phase-label">Cumulative electricity counter readings <span>kWh</span></p>
+                  <div class="phase-grid">
+                    <label for="record-p1">P1 <input id="record-p1" class="field-control" type="number" min="0" step="0.1" value="0" required></label>
+                    <label for="record-p2">P2 <input id="record-p2" class="field-control" type="number" min="0" step="0.1" value="0" required></label>
+                    <label for="record-p3">P3 <input id="record-p3" class="field-control" type="number" min="0" step="0.1" value="0" required></label>
+                  </div>
+                  <p id="electricity-calculated" class="calculated-use" aria-live="polite">First reading is a baseline.</p>
+                </div>
+                <div id="gas-fields" hidden>
+                  <label class="field-label" for="record-gas-previous">Previous meter reading <span class="field-hint">m³</span></label>
+                  <input id="record-gas-previous" class="field-control" type="number" min="0" step="0.001" required>
+                  <label class="field-label" for="record-gas-current">Current meter reading <span class="field-hint">m³</span></label>
+                  <input id="record-gas-current" class="field-control" type="number" min="0" step="0.001" required>
+                  <label class="field-label" for="record-gas-factor">Conversion factor <span class="field-hint">kWh/m³</span></label>
+                  <input id="record-gas-factor" class="field-control" type="number" min="0.0001" step="0.0001" required>
+                  <label class="field-label" for="record-gas-correction">Correction factor <span class="field-hint">from bill · usually 1</span></label>
+                  <input id="record-gas-correction" class="field-control" type="number" min="0.0001" step="0.0001" value="1" required>
+                  <p id="gas-calculated" class="calculated-use" aria-live="polite">Calculated gas use: enter readings.</p>
+                </div>
+                <div class="form-actions">
+                  <button class="button button-primary" type="submit">Save record</button>
+                  <button id="cancel-record-edit" class="button button-quiet" type="button" hidden>Cancel edit</button>
+                </div>
+              </form>
+              <p id="record-form-note" class="form-note">Each dated entry adds to that month's total. Saving another entry on the same date updates it.</p>
+            </section>
+            <section class="panel records-panel">
+              <div class="panel-heading records-heading">
+                <div><h2>All records</h2><p id="records-total"></p></div>
+                <div class="compact-filters">
+                  <select id="records-location-filter" class="select-control" aria-label="Filter records by location">
+                    <option value="all">All locations</option><option value="BLO">Blo</option><option value="MANSO">Manso</option><option value="TRAV">Trav</option>
+                  </select>
+                  <select id="records-energy-filter" class="select-control" aria-label="Filter records by energy">
+                    <option value="all">All energy</option><option value="electricity">Electricity</option><option value="gas">Gas</option>
+                  </select>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Date</th><th>Location</th><th>Energy</th><th>Consumption</th><th>Cost est.</th><th><span class="sr-only">Actions</span></th></tr></thead>
+                  <tbody id="all-records"></tbody>
+                </table>
+                <p id="empty-records" class="empty-state" hidden>No records match these filters.</p>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <section id="view-prices" class="view" hidden>
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">TARIFFS & PRICE CHANGES</p>
+              <h1>Energy prices</h1>
+              <p class="subheading">Add a price whenever your tariff changes. Each price applies from its effective month.</p>
+            </div>
+          </div>
+          <div class="price-layout">
+            <section class="panel form-panel">
+              <div class="panel-heading"><div><h2 id="price-form-title">Add a price</h2><p>Keep a dated history of your tariffs.</p></div></div>
+              <form id="price-form">
+                <input id="price-id" type="hidden">
+                <label class="field-label" for="price-location">Location</label>
+                <select id="price-location" class="field-control" required>
+                  <option value="BLO">Blo</option><option value="MANSO">Manso</option><option value="TRAV">Trav</option>
+                </select>
+                <label class="field-label" for="price-energy">Energy type</label>
+                <select id="price-energy" class="field-control" required>
+                  <option value="electricity">Electricity</option><option value="gas">Gas</option>
+                </select>
+                <label class="field-label" for="price-month">Effective from</label>
+                <input id="price-month" class="field-control" type="month" required>
+                <div id="electricity-price-fields" class="phase-fields">
+                  <p class="field-label phase-label">Unit price <span>€/kWh</span></p>
+                  <div class="phase-grid">
+                    <label for="price-p1">P1 <input id="price-p1" class="field-control" type="number" min="0" step="0.0001" value="0" required></label>
+                    <label for="price-p2">P2 <input id="price-p2" class="field-control" type="number" min="0" step="0.0001" value="0" required></label>
+                    <label for="price-p3">P3 <input id="price-p3" class="field-control" type="number" min="0" step="0.0001" value="0" required></label>
+                  </div>
+                </div>
+                <div id="gas-price-fields" hidden>
+                  <label class="field-label" for="price-unit">Unit price <span class="field-hint">€/kWh</span></label>
+                  <input id="price-unit" class="field-control" type="number" min="0" step="0.0001" value="0" required>
+                </div>
+                <label class="field-label" for="price-daily">Daily fixed charge <span class="field-hint">€/day · optional</span></label>
+                <input id="price-daily" class="field-control" type="number" min="0" step="0.0001" value="0">
+                <label class="field-label" for="price-vat">IVA / VAT <span class="field-hint">%</span></label>
+                <input id="price-vat" class="field-control" type="number" min="0" max="100" step="0.01" value="21">
+                <div class="form-actions">
+                  <button class="button button-primary" type="submit">Save price</button>
+                  <button id="cancel-price-edit" class="button button-quiet" type="button" hidden>Cancel edit</button>
+                </div>
+              </form>
+              <p class="form-note">Cost estimates use unit prices and daily fixed charges, plus the VAT rate recorded for the applicable tariff period. Other taxes, discounts and invoice-specific items are not included.</p>
+            </section>
+            <section class="panel prices-panel">
+              <div class="panel-heading prices-heading">
+                <div><h2>Price history</h2><p id="prices-total"></p></div>
+                <select id="prices-location-filter" class="select-control" aria-label="Filter prices by location">
+                  <option value="all">All locations</option><option value="BLO">Blo</option><option value="MANSO">Manso</option><option value="TRAV">Trav</option>
+                </select>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Effective from</th><th>Location</th><th>Energy</th><th>Unit prices</th><th>Fixed / day</th><th>VAT</th><th><span class="sr-only">Actions</span></th></tr></thead>
+                  <tbody id="all-prices"></tbody>
+                </table>
+                <p id="empty-prices" class="empty-state" hidden>No prices match this filter.</p>
+              </div>
+            </section>
+          </div>
+        </section>
+      </main>
+      <footer class="footer"><span>Private by design · your data stays in this browser</span><span>Remember to export a backup if you change devices.</span></footer>
+    </div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>

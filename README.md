@@ -1,0 +1,9 @@
+# Home Energy Tracker
+
+A lightweight, single-user consumption tracker for Blo, Manso and Trav. It runs in a browser without a server or third-party service. Records and tariffs are saved in that browser's local storage; use **Export backup** before changing browsers or devices.
+
+Open `index.html` in a modern browser. The starting data is the nonnegative, completed-month electricity and gas history from the workbook supplied with this project; the `ENFOCAT` comparison sheet is intentionally not treated as a home location. Blo is electricity-only; gas entry and tariffs are available for Manso and Trav. For new electricity records, enter the date and cumulative P1/P2/P3 counter totals. Monthly use is calculated from changes between dated readings; multiple readings in a month refine the interval, and the monthly report uses the latest reading in that month. The first dated electricity reading is a baseline, so add an earlier reading if available to calculate the first month's use. Saving again for the same location, energy type and date updates that reading. For gas, enter the previous and current meter readings in m³ plus the conversion and correction factors from the bill; the tracker calculates kWh use and prefills the previous reading from an earlier dated entry when available. Imported workbook records only include monthly consumption, not counter totals or reading days, so their original days remain unspecified. Add a dated price when a tariff changes; the recorded unit prices and daily fixed charges power the approximate cost figures.
+
+The estimate excludes taxes, discounts and other invoice-specific items, so it may differ from the actual bill. A JSON backup can be exported and restored from the header.
+
+Use the trend chart's range selector to show 1, 2 or 3 years, or all recorded history. Each fixed-year range also includes its matching month from the previous year(s), so the endpoints can be compared directly.
