@@ -96,6 +96,13 @@
     if (!candidate || !Array.isArray(candidate.records) || !Array.isArray(candidate.prices)) {
       throw new Error("The backup must contain records and prices lists.");
     }
+    candidate.records = candidate.records.map((record) => {
+      if (record.date === null) {
+        const { date, ...recordWithoutNullDate } = record;
+        return recordWithoutNullDate;
+      }
+      return record;
+    });
     const validNumber = (value) => Number.isFinite(Number(value)) && Number(value) >= 0;
     for (const record of candidate.records) {
       if (!LOCATIONS.includes(record.location) || !["electricity", "gas"].includes(record.energy) || !isValidMonth(record.month)) {
