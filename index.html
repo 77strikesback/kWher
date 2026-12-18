@@ -6,6 +6,8 @@
     <meta name="theme-color" content="#f5f7f4">
     <title>Home Energy Tracker</title>
     <link rel="stylesheet" href="./styles.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script defer src="./supabase-config.js"></script>
     <script defer src="./seed-data.js"></script>
     <script defer src="./app.js"></script>
   </head>
@@ -258,7 +260,7 @@
           </div>
         </section>
       </main>
-      <footer class="footer"><span>Private by design · your data stays in this browser</span><span>Remember to export a backup if you change devices.</span></footer>
+      <footer class="footer"><span>Shared Supabase storage · data is available across devices</span><span>Use a backup export for recovery.</span></footer>
     </div>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
   </body>

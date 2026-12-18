@@ -83,6 +83,14 @@
   let state = cloneSeed();
   let toastTimer;
   let storageIssue = "";
+  let supabase = null;
+
+  if (window.KWHER_SUPABASE && window.supabase?.createClient) {
+    supabase = window.supabase.createClient(
+      window.KWHER_SUPABASE.url,
+      window.KWHER_SUPABASE.anonKey,
+    );
+  }
 
   function validateState(candidate) {
     if (!candidate || !Array.isArray(candidate.records) || !Array.isArray(candidate.prices)) {
@@ -151,7 +159,7 @@
       refs.status.lastChild.textContent = storageIssue;
     } else {
       refs.status.classList.remove("error");
-      refs.status.lastChild.textContent = "Saved on this device";
+      refs.status.lastChild.textContent = supabase ? "Synced with shared tracker" : "Saved on this device";
     }
   }
 
@@ -160,12 +168,86 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       storageIssue = "";
       updateStorageStatus();
+      syncStateToCloud();
       return true;
     } catch (error) {
       storageIssue = `Could not save data: ${error.message}`;
       updateStorageStatus();
       showToast(storageIssue, true);
       return false;
+    }
+  }
+
+  async function loadCloudState() {
+    if (!supabase) return false;
+    try {
+      const [recordsResult, pricesResult] = await Promise.all([
+        supabase.from("records").select("*"),
+        supabase.from("prices").select("*"),
+      ]);
+      if (recordsResult.error) throw recordsResult.error;
+      if (pricesResult.error) throw pricesResult.error;
+      const cloudRecords = recordsResult.data || [];
+      const cloudPrices = pricesResult.data || [];
+      if (cloudRecords.length || cloudPrices.length) {
+        state = validateState({
+          records: cloudRecords.map(({ updated_at, ...record }) => record),
+          prices: cloudPrices.map(({ updated_at, ...price }) => price),
+        });
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        storageIssue = "";
+        return true;
+      }
+      await syncStateToCloud();
+      return true;
+    } catch (error) {
+      storageIssue = `Cloud unavailable: ${error.message}`;
+      return false;
+    }
+  }
+
+  async function syncStateToCloud() {
+    if (!supabase) return;
+    try {
+      const [cloudRecordsResult, cloudPricesResult] = await Promise.all([
+        supabase.from("records").select("id"),
+        supabase.from("prices").select("id"),
+      ]);
+      if (cloudRecordsResult.error) throw cloudRecordsResult.error;
+      if (cloudPricesResult.error) throw cloudPricesResult.error;
+
+      if (state.records.length) {
+        const { error } = await supabase.from("records").upsert(state.records);
+        if (error) throw error;
+      }
+      if (state.prices.length) {
+        const { error } = await supabase.from("prices").upsert(state.prices);
+        if (error) throw error;
+      }
+
+      const recordIds = new Set(state.records.map((record) => record.id));
+      const removedRecordIds = (cloudRecordsResult.data || [])
+        .map((record) => record.id)
+        .filter((id) => !recordIds.has(id));
+      if (removedRecordIds.length) {
+        const { error } = await supabase.from("records").delete().in("id", removedRecordIds);
+        if (error) throw error;
+      }
+
+      const priceIds = new Set(state.prices.map((price) => price.id));
+      const removedPriceIds = (cloudPricesResult.data || [])
+        .map((price) => price.id)
+        .filter((id) => !priceIds.has(id));
+      if (removedPriceIds.length) {
+        const { error } = await supabase.from("prices").delete().in("id", removedPriceIds);
+        if (error) throw error;
+      }
+
+      storageIssue = "";
+      updateStorageStatus();
+    } catch (error) {
+      storageIssue = `Cloud sync failed: ${error.message}`;
+      updateStorageStatus();
     }
   }
 
@@ -938,10 +1020,16 @@
   document.querySelector("#import-button").addEventListener("click", () => refs.importFile.click());
   refs.importFile.addEventListener("change", () => importBackup(refs.importFile.files[0]));
 
-  loadSavedState();
-  configureDashboardFilters();
-  configureRecordsFilters();
-  resetRecordForm();
-  resetPriceForm();
-  renderAll();
+  async function initialize() {
+    loadSavedState();
+    await loadCloudState();
+    configureDashboardFilters();
+    configureRecordsFilters();
+    resetRecordForm();
+    resetPriceForm();
+    renderAll();
+    updateStorageStatus();
+  }
+
+  initialize();
 })();
