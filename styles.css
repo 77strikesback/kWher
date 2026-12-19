@@ -108,7 +108,9 @@ tbody tr:last-child td { border-bottom: 0; }
 .field-label { margin: 4px 0 0; color: #55645c; font-size: 10px; font-weight: 700; }
 .field-label span, .field-hint { float: right; color: #99a39d; font-size: 9px; font-weight: 500; }
 .field-control { width: 100%; min-height: 37px; border: 1px solid #e1e8e3; border-radius: 7px; background: #fff; padding: 0 10px; color: #34443d; font-size: 11px; outline: none; }
+.field-control::placeholder { color: #99a39d; opacity: 1; }
 .field-control:focus, .select-control:focus { border-color: #70a989; box-shadow: 0 0 0 3px rgb(61 144 99 / 10%); }
+.last-reading { margin: 0; color: #99a39d; font-size: 9px; line-height: 1.5; }
 .phase-label { margin-top: 8px; }
 .phase-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-top: 4px; }
 .phase-grid label { color: #64736a; font-size: 9px; font-weight: 700; }

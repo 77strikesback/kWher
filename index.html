@@ -146,12 +146,13 @@
                 </select>
                 <label class="field-label" for="record-date">Reading date</label>
                 <input id="record-date" class="field-control" type="date" required>
+                <p id="record-last-reading" class="last-reading" aria-live="polite"></p>
                 <div id="electricity-fields" class="phase-fields">
-                  <p class="field-label phase-label">Cumulative electricity counter readings <span>kWh</span></p>
+                  <p class="field-label phase-label">Cumulative electricity meter readings <span>kWh</span></p>
                   <div class="phase-grid">
-                    <label for="record-p1">P1 <input id="record-p1" class="field-control" type="number" min="0" step="0.1" value="0" required></label>
-                    <label for="record-p2">P2 <input id="record-p2" class="field-control" type="number" min="0" step="0.1" value="0" required></label>
-                    <label for="record-p3">P3 <input id="record-p3" class="field-control" type="number" min="0" step="0.1" value="0" required></label>
+                    <label for="record-p1">P1 <input id="record-p1" class="field-control" type="number" min="0" step="0.1" required></label>
+                    <label for="record-p2">P2 <input id="record-p2" class="field-control" type="number" min="0" step="0.1" required></label>
+                    <label for="record-p3">P3 <input id="record-p3" class="field-control" type="number" min="0" step="0.1" required></label>
                   </div>
                   <p id="electricity-calculated" class="calculated-use" aria-live="polite">First reading is a baseline.</p>
                 </div>

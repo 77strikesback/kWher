@@ -52,6 +52,7 @@
   };
   const fmtUsage = (amount) => `${NUMBER_FORMAT.format(amount)} kWh`;
   const fmtCurrency = (amount) => CURRENCY_FORMAT.format(amount);
+  const plainReading = (value) => String(Math.round(Number(value)));
   const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
   })[char]);
@@ -613,7 +614,42 @@
     document.querySelector("#record-form-note").textContent = location === "BLO"
       ? "Monthly use is calculated from changes between dated counter readings; the latest reading in each month determines its total. The first reading is a baseline. A same-date entry updates the existing reading."
       : "Electricity use is calculated from counter changes; gas use from m³ readings and bill factors. Monthly reports use the latest reading in each month. A same-date entry updates it.";
+    updateLastReadingHint();
     updateElectricityCalculated();
+  }
+
+  function updateLastReadingHint() {
+    const location = document.querySelector("#record-location").value;
+    const energy = document.querySelector("#record-energy").value;
+    const editingId = document.querySelector("#record-id").value;
+    const latest = state.records
+      .filter((record) => record.location === location && record.energy === energy && record.id !== editingId)
+      .sort((a, b) => recordDateKey(b).localeCompare(recordDateKey(a)))[0];
+    const hint = document.querySelector("#record-last-reading");
+    const electricityInputs = ["#record-p1", "#record-p2", "#record-p3"].map((selector) => document.querySelector(selector));
+    const gasPrevious = document.querySelector("#record-gas-previous");
+    const gasCurrent = document.querySelector("#record-gas-current");
+
+    electricityInputs.forEach((input, index) => { input.placeholder = ""; });
+    gasPrevious.placeholder = "";
+    gasCurrent.placeholder = "";
+    if (!latest) {
+      hint.textContent = `No previous ${energy} reading entered for ${LOCATION_NAMES[location]} yet.`;
+      return;
+    }
+    if (energy === "gas") {
+      const current = latest.currentM3 !== undefined ? latest.currentM3 : latest.amount;
+      if (latest.currentM3 === undefined) {
+        hint.textContent = `Last entered gas use for ${LOCATION_NAMES[location]}: ${plainReading(current)} kWh`;
+        return;
+      }
+      hint.textContent = `Last entered reading for ${LOCATION_NAMES[location]}: ${plainReading(current)} m³`;
+      gasPrevious.placeholder = latest.previousM3 !== undefined ? plainReading(latest.previousM3) : "";
+      gasCurrent.placeholder = plainReading(current);
+      return;
+    }
+    hint.textContent = `Last entered reading for ${LOCATION_NAMES[location]}: P1 ${plainReading(latest.p1)} P2 ${plainReading(latest.p2)} P3 ${plainReading(latest.p3)} kWh`;
+    electricityInputs.forEach((input, index) => { input.placeholder = plainReading(latest[`p${index + 1}`]); });
   }
 
   function configureDashboardFilters() {
