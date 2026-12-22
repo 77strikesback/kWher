@@ -85,6 +85,7 @@
   let toastTimer;
   let storageIssue = "";
   let supabase = null;
+  let gasPreviousM3 = 0;
 
   if (window.KWHER_SUPABASE && window.supabase?.createClient) {
     supabase = window.supabase.createClient(
@@ -602,9 +603,7 @@
     electricityFields.hidden = isGas;
     gasFields.hidden = !isGas;
     electricityFields.querySelectorAll("input").forEach((input) => { input.required = !isGas; });
-    gasFields.querySelectorAll("input").forEach((input) => {
-      if (input.type !== "hidden") input.required = isGas;
-    });
+    gasFields.querySelectorAll("input").forEach((input) => { input.required = isGas; });
   }
 
   function configureRecordFields() {
@@ -629,16 +628,14 @@
       .sort((a, b) => recordDateKey(b).localeCompare(recordDateKey(a)))[0];
     const hint = document.querySelector("#record-last-reading");
     const electricityInputs = ["#record-p1", "#record-p2", "#record-p3"].map((selector) => document.querySelector(selector));
-    const gasPrevious = document.querySelector("#record-gas-previous");
     const gasCurrent = document.querySelector("#record-gas-current");
 
     electricityInputs.forEach((input, index) => { input.placeholder = ""; });
-    gasPrevious.value = "";
     gasCurrent.placeholder = "";
     if (!latest) {
       hint.textContent = `No previous ${energy} reading entered for ${LOCATION_NAMES[location]} yet.`;
       if (energy === "gas") {
-        gasPrevious.value = "0";
+        gasPreviousM3 = 0;
         gasCurrent.placeholder = "0";
       }
       return;
@@ -647,19 +644,19 @@
       const editingRecord = editingId ? state.records.find((record) => record.id === editingId) : null;
       if (editingRecord?.previousM3 !== undefined) {
         hint.textContent = `Previous reading for ${LOCATION_NAMES[location]}: ${plainReading(editingRecord.previousM3)} m³`;
-        gasPrevious.value = String(editingRecord.previousM3);
+        gasPreviousM3 = Number(editingRecord.previousM3);
         gasCurrent.placeholder = plainReading(editingRecord.previousM3);
         return;
       }
       const current = latest.currentM3 !== undefined ? latest.currentM3 : latest.amount;
       if (latest.currentM3 === undefined) {
         hint.textContent = `Last entered gas use for ${LOCATION_NAMES[location]}: ${plainReading(current)} kWh`;
-        gasPrevious.value = "0";
+        gasPreviousM3 = 0;
         gasCurrent.placeholder = "0";
         return;
       }
       hint.textContent = `Last entered reading for ${LOCATION_NAMES[location]}: ${plainReading(current)} m³`;
-      gasPrevious.value = String(latest.currentM3);
+      gasPreviousM3 = Number(latest.currentM3);
       gasCurrent.placeholder = plainReading(latest.currentM3);
       return;
     }
@@ -711,6 +708,12 @@
   }
 
   function updateElectricityCalculated() {
+    if (document.querySelector("#record-energy").value === "gas") {
+      ["#record-p1", "#record-p2", "#record-p3"].forEach((selector) => {
+        document.querySelector(selector).setCustomValidity("");
+      });
+      return;
+    }
     const date = document.querySelector("#record-date").value;
     const location = document.querySelector("#record-location").value;
     const inputs = ["#record-p1", "#record-p2", "#record-p3"].map((selector) => document.querySelector(selector));
@@ -750,19 +753,18 @@
   }
 
   function updateGasCalculated() {
-    const previousInput = document.querySelector("#record-gas-previous");
     const currentInput = document.querySelector("#record-gas-current");
     const factorInput = document.querySelector("#record-gas-factor");
     const correctionInput = document.querySelector("#record-gas-correction");
     const preview = document.querySelector("#gas-calculated");
-    const previous = Number(previousInput.value);
+    const previous = gasPreviousM3;
     const current = Number(currentInput.value);
     const factor = Number(factorInput.value);
     const correction = Number(correctionInput.value);
-    currentInput.setCustomValidity(currentInput.value && previousInput.value && current < previous
+    currentInput.setCustomValidity(currentInput.value && current < previous
       ? "The current meter reading must be at least the previous reading."
       : "");
-    if (!previousInput.value || !currentInput.value || !factorInput.value || !correctionInput.value || current < previous) {
+    if (!currentInput.value || !factorInput.value || !correctionInput.value || current < previous) {
       preview.textContent = current < previous ? "Current reading must not be lower than previous." : "Calculated gas use: enter readings.";
       return;
     }
@@ -779,11 +781,9 @@
     const date = document.querySelector("#record-date").value || currentDate();
     const priorReading = latestGasRecord(location, date, true);
     const priorFactors = priorReading;
-    const previousInput = document.querySelector("#record-gas-previous");
     const currentInput = document.querySelector("#record-gas-current");
-    const previousReading = priorReading?.currentM3 ?? 0;
-    previousInput.value = String(previousReading);
-    currentInput.placeholder = plainReading(previousReading);
+    gasPreviousM3 = priorReading?.currentM3 ?? 0;
+    currentInput.placeholder = plainReading(gasPreviousM3);
     if (clearCurrent) currentInput.value = "";
     document.querySelector("#record-gas-factor").value = priorFactors?.conversionFactor ?? 11.5;
     document.querySelector("#record-gas-correction").value = priorFactors?.correctionFactor ?? 1;
@@ -810,7 +810,7 @@
     document.querySelector("#record-date").value = record.date || "";
     document.querySelector("#record-date").required = Boolean(record.date);
     if (record.energy === "gas") {
-      document.querySelector("#record-gas-previous").value = record.previousM3 ?? 0;
+      gasPreviousM3 = Number(record.previousM3 ?? 0);
       document.querySelector("#record-gas-current").value = record.currentM3 ?? "";
       document.querySelector("#record-gas-current").placeholder = plainReading(record.previousM3 ?? 0);
       const priorGas = latestGasRecord(record.location, record.date || `${record.month}-01`, true);
@@ -882,7 +882,7 @@
       showToast("Blo is electricity-only.", true);
       return;
     }
-    const previousM3 = Number(document.querySelector("#record-gas-previous").value);
+    const previousM3 = gasPreviousM3;
     const currentM3 = Number(document.querySelector("#record-gas-current").value);
     const conversionFactor = Number(document.querySelector("#record-gas-factor").value);
     const correctionFactor = Number(document.querySelector("#record-gas-correction").value);
