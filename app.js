@@ -602,7 +602,9 @@
     electricityFields.hidden = isGas;
     gasFields.hidden = !isGas;
     electricityFields.querySelectorAll("input").forEach((input) => { input.required = !isGas; });
-    gasFields.querySelectorAll("input").forEach((input) => { input.required = isGas; });
+    gasFields.querySelectorAll("input").forEach((input) => {
+      if (input.type !== "hidden") input.required = isGas;
+    });
   }
 
   function configureRecordFields() {
@@ -631,21 +633,34 @@
     const gasCurrent = document.querySelector("#record-gas-current");
 
     electricityInputs.forEach((input, index) => { input.placeholder = ""; });
-    gasPrevious.placeholder = "";
+    gasPrevious.value = "";
     gasCurrent.placeholder = "";
     if (!latest) {
       hint.textContent = `No previous ${energy} reading entered for ${LOCATION_NAMES[location]} yet.`;
+      if (energy === "gas") {
+        gasPrevious.value = "0";
+        gasCurrent.placeholder = "0";
+      }
       return;
     }
     if (energy === "gas") {
+      const editingRecord = editingId ? state.records.find((record) => record.id === editingId) : null;
+      if (editingRecord?.previousM3 !== undefined) {
+        hint.textContent = `Previous reading for ${LOCATION_NAMES[location]}: ${plainReading(editingRecord.previousM3)} m³`;
+        gasPrevious.value = String(editingRecord.previousM3);
+        gasCurrent.placeholder = plainReading(editingRecord.previousM3);
+        return;
+      }
       const current = latest.currentM3 !== undefined ? latest.currentM3 : latest.amount;
       if (latest.currentM3 === undefined) {
         hint.textContent = `Last entered gas use for ${LOCATION_NAMES[location]}: ${plainReading(current)} kWh`;
+        gasPrevious.value = "0";
+        gasCurrent.placeholder = "0";
         return;
       }
       hint.textContent = `Last entered reading for ${LOCATION_NAMES[location]}: ${plainReading(current)} m³`;
-      gasPrevious.placeholder = latest.previousM3 !== undefined ? plainReading(latest.previousM3) : "";
-      gasCurrent.placeholder = plainReading(current);
+      gasPrevious.value = String(latest.currentM3);
+      gasCurrent.placeholder = plainReading(latest.currentM3);
       return;
     }
     hint.textContent = `Last entered reading for ${LOCATION_NAMES[location]}: P1 ${plainReading(latest.p1)} P2 ${plainReading(latest.p2)} P3 ${plainReading(latest.p3)} kWh`;
@@ -766,7 +781,9 @@
     const priorFactors = priorReading;
     const previousInput = document.querySelector("#record-gas-previous");
     const currentInput = document.querySelector("#record-gas-current");
-    previousInput.value = priorReading ? priorReading.currentM3 : "";
+    const previousReading = priorReading?.currentM3 ?? 0;
+    previousInput.value = String(previousReading);
+    currentInput.placeholder = plainReading(previousReading);
     if (clearCurrent) currentInput.value = "";
     document.querySelector("#record-gas-factor").value = priorFactors?.conversionFactor ?? 11.5;
     document.querySelector("#record-gas-correction").value = priorFactors?.correctionFactor ?? 1;
@@ -793,8 +810,9 @@
     document.querySelector("#record-date").value = record.date || "";
     document.querySelector("#record-date").required = Boolean(record.date);
     if (record.energy === "gas") {
-      document.querySelector("#record-gas-previous").value = record.previousM3 ?? "";
+      document.querySelector("#record-gas-previous").value = record.previousM3 ?? 0;
       document.querySelector("#record-gas-current").value = record.currentM3 ?? "";
+      document.querySelector("#record-gas-current").placeholder = plainReading(record.previousM3 ?? 0);
       const priorGas = latestGasRecord(record.location, record.date || `${record.month}-01`, true);
       document.querySelector("#record-gas-factor").value = record.conversionFactor ?? priorGas?.conversionFactor ?? 11.5;
       document.querySelector("#record-gas-correction").value = record.correctionFactor ?? priorGas?.correctionFactor ?? 1;
@@ -1037,7 +1055,7 @@
   });
   ["#record-p1", "#record-p2", "#record-p3"].forEach((selector) =>
     document.querySelector(selector).addEventListener("input", updateElectricityCalculated));
-  ["#record-gas-previous", "#record-gas-current", "#record-gas-factor", "#record-gas-correction"].forEach((selector) =>
+  ["#record-gas-current", "#record-gas-factor", "#record-gas-correction"].forEach((selector) =>
     document.querySelector(selector).addEventListener("input", updateGasCalculated));
   document.querySelector("#price-location").addEventListener("change", () =>
     configureEnergyFields(document.querySelector("#price-location"), document.querySelector("#price-energy"), document.querySelector("#electricity-price-fields"), document.querySelector("#gas-price-fields")));
